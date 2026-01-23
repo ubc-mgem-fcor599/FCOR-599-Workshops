@@ -1,6 +1,6 @@
 project:
   type: website
-  output-dir: C:/Users/melser/Documents/GitHub/FCOR-599-Workshops
+  output-dir: F:/mgem/FCOR-599-Workshops
 
 website:
   title: "FCOR 599: Workshop Artifacts"
