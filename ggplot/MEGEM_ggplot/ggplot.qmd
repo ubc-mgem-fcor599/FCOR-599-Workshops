@@ -1,9 +1,9 @@
 ---
 title: "Report ready figures using ggplot2"
-author: "Hana Travers-Smith"
+author: "Hana Travers-Smith, adapted by Brianne Boufford"
 ---
 
-In this workshop module you will learn how to set up different types of plots (scatterplot, barplot, boxplot, multi-panel plots) and customize them using the aesthetics, legend and theme parameters. We will also discuss what makes a show-stopping figure that is ready to publish.
+In this workshop module, you will learn the basic of ggplot and how to set up different types of plots (scatterplot, barplot, boxplot, multi-panel plots) and customize them. We will also discuss what makes a show-stopping figure that is ready to publish. It's one thing to have interesting results but being able to communicate them effectively through visualizations is also a huge part of research. 
 
 Key principles for scientific figures:
 
@@ -17,22 +17,107 @@ Key principles for scientific figures:
 
 -   Make sure to export figures as high resolution images (at least dpi = 300) with appropriate dimensions
 
-## Scatterplot
+## ggplot2 basics
 
-We can use the built in `iris` dataset to build a simple scatterplot between `Sepal.Length` and `Sepal.Width`. We use the `color` parameter to create groups by `Species`.
+First off ... Why use ggplot?
+"what about plotting with base R" you may ask. 
+
+Base R can be great for quickly visualizing data and exploratory analyses but ggplot offers superior flexibility allowing the creation of complex publication quality plots. 
+
+ggplot2 is an R package used for visualizing data and is based on a flexible framework that lets you build a graph by combining independent components. ggplot is designed so you can work iteratively. You start with the raw data as a layer, and then you add layers of customization and annotation. ggplots are comprised of a 7 key elements that contain all of the data and instruction for creating a graph which are:
+
+- `data` *
+  - the information that you want to visualize
+- `mapping` * 
+  - description of how that data is mapped to aesthetic attributes
+- `layer` *
+  - collection of geometric elements ([geoms](https://ggplot2.tidyverse.org/reference/), e.g. points, lines, polygons) and statistical transformations (stats, e.g. bins, counts, linear model)
+- `scales` 
+  - maps the data values to aesthetics. This includes the use of colour, shape, or size. 
+- `coordinates`
+  - how data coordinates are mapped to the plane of the graphic. Typically cartesian (x,y) but can also use polar (theta, phi) and map projections 
+- `theme`
+  - controls the finer visual details like font size and background colour
+- `facet`
+  - specifies how to split up the data into smaller subplots
+
+We can use the `iris` dataset to start to visualize some of these plot elements. Lets take a look at what's in this dataset.
 
 ```{r}
 library(ggplot2)
 head(iris)
+
 ```
+
+## Scatterplot
+
+Okay now lets try to make a simple scatterplot of `Sepal.Width` vs. `Sepal.Length` but first lets use base R. 
+
+```{r}
+plot(x = iris$Sepal.Length, y = iris$Sepal.Width)
+
+```
+
+With one line of code we were able to quickly visualize our data so now we know what we are working with but we can make this a lot nicer with ggplot. Let's do that now. 
+
+1. The first step is to pass information to ggplot with the `data` argument. This lets ggplot store the data to be used later. 
+
+2. The next step it to provide the `mapping` argument. This specifies to ggplot how parts of the data are mapped onto aesthetic attributes using the `aes()` function. 
+
+```{r}
+ggplot(data = iris, mapping = aes(x = Sepal.Length, y = Sepal.Width))
+
+```
+
+So now we have a blank ggplot drawn, but the data doesn't appear? 
+
+This is because ggplot doesn't assume the graph type. It doesn't know if you want a scatterplot or a barplot or another graph style. So this is where you need to add a layer on top of the blank ggplot to specify the graphic primitive. 
+
+```{r}
+ggplot(data = iris, aes(x = Sepal.Length, y = Sepal.Width)) + 
+  geom_point()
+
+```
+
+However, we aren't limited to just the geom functions, we can also use ggplot to do statistical transformations of the data. 
+
+```{r}
+ggplot(data = iris, aes(x = Sepal.Length, y = Sepal.Width)) + # specify data and aesthetic mapping to ggplot  
+  geom_point() + # add point geometry layer 
+  geom_smooth(formula = y ~ x, method = "lm") # fit a linear model 
+
+```
+
+But there is more to be desired from this data. We can use `scales` to help us visualize more information from this dataset. Let's use `colour` to create groups by `Species`.  
+
 
 ```{r}
 #| warning: false
 
-### FUGLY 
-ggplot(aes(x = Sepal.Length, y = Sepal.Width, color = Species), data = iris) + # The color parameter defines groups in the data and uses a different color for each group
+ggplot(data = iris, aes(x = Sepal.Length, y = Sepal.Width, color = Species)) + # The color parameter defines groups in the data and uses a different color for each group
   geom_point() + # aesthetics are "inherited" from the first ggplot() line 
-  geom_smooth(method = "lm") # fit a linear model through each group of "Species"
+  geom_smooth(formula = y ~ x, method = "lm") 
+```
+
+This gives each point a colour that corresponds to one of the unique `Species` classes. If you want to group the data by `Species` and assign this to unique colours, the colour argument will go in `aes()` because we are mapping this variable to an aesthetic. As an aside, we can also set the colour to be a static Value.
+
+
+```{r}
+#| warning: false
+
+ggplot(data = iris, aes(x = Sepal.Length, y = Sepal.Width,  colour = "blue")) + # The color parameter is still scaled since it is inside aes()
+  geom_point() + # aesthetics are "inherited" from the first ggplot() line 
+  geom_smooth(formula = y ~ x, method = "lm") 
+```
+
+If we pull the static colour attribute outside of `aes()` this will properly assign the colour without scaling.
+
+```{r}
+#| warning: false
+
+ggplot(data = iris, aes(x = Sepal.Length, y = Sepal.Width)) + # The color parameter is now outside of aes() so "colour" is set to a fixed value
+  geom_point(colour = "red") + # aesthetics are "inherited" from the first ggplot() line 
+  geom_smooth(formula = y ~ x, method = "lm", color = "black") 
 ```
 
 Using a few extra parameters we can make the plot look a lot nicer. The essentials:
@@ -41,6 +126,15 @@ Using a few extra parameters we can make the plot look a lot nicer. The essentia
 
 -   `alpha`: Controls the transparency of points, lines or polygons. It varies between 0 and 1 - with values closer to 0 being more transparent. This is important when you have overlapping elements on a plot.
 
+We can also use `themes`, which are fine controls over the non-data elements of your plot that are not related to the data being plotted. This includes: 
+
+- `theme element`s: the non data elements you can adjust e.g. `plot.title`, `axis.tick.x`, `legend.key.height`
+- `element functions`: each element has an element function and this describes the visual properties of the element. e.g. `element_text()` sets the font size, colour and face of text elements like `plot.title`.
+- The `theme()` function which allows you to override the default theme elements by calling element functions, like `theme(plot.title = element_text(colour = "red"))`
+- you can also use complete themes: like `theme_classic()` which are presets of common combinations of theme elements
+
+So for our plot we will use the following: 
+
 -   `theme_classic` or `theme_bw`: Removes the default grey background from the plot and goes a long way in tidying up the figure. `theme_classic` removes gridlines but `theme_bw` does not.
 
 -   `theme`: We can control many different aspects of how the plot looks. In particular we should make the axis and legend text bigger using `element_text()` and specifying a font size. We can also change the font face and type.
@@ -48,7 +142,7 @@ Using a few extra parameters we can make the plot look a lot nicer. The essentia
 ```{r}
 #| warning: false
 
-ggplot(aes(x = Sepal.Length, y = Sepal.Width, color = Species), data = iris) +
+ggplot(data = iris, aes(x = Sepal.Length, y = Sepal.Width, color = Species)) +
   geom_point(alpha = 0.5, size = 2)+ ## adjust point size and transparency 
   xlab("Sepal Width (cm)") + ## set x and y labels 
   ylab("Sepal Length (cm)") +
@@ -85,7 +179,7 @@ ggplot(aes(x = Sepal.Length, y = Sepal.Width, color = Species, fill = Species), 
         legend.position = "bottom")
 ```
 
-This plot is looking pretty good! But if we are plotting multiple groups of data we might want to consider using a multi-panel plot for each group. This is easy to set up using `facet_wrap(~Species)`. `facet_wrap()` is very flexible and some of the key arguments include:
+This plot is looking pretty good! But if we are plotting multiple groups of data we might want to consider using a multi-panel plot for each group. This is easy to set up using on of our key ggplot elements: `facets`. Faceting generates small multiples each showing a different subset of the data. `facet_wrap()` is the most common function used to implement facets because of its flexibility. `facet_wrap()` makes a long ribbon of panels and wraps it into 2d, splitting the data by the variable that you specify. Some of the key arguments include:
 
 -   `scales`: Do you want all panels to have the same x and y axis range? The default is fixed but `scales = free` finds the min/max values for each group in the plot.
 
@@ -98,7 +192,7 @@ This plot is looking pretty good! But if we are plotting multiple groups of data
 #| fig-cap: "Figure 1: Linear relationships between sepal length and width (cm) by iris species. The shaded area shows the standard error around the fitted trend."
 
 # Multi-panel plot 
-ggplot(aes(x = Sepal.Length, y = Sepal.Width, color = Species, fill = Species), data = iris) +
+ggplot(data = iris, aes(x = Sepal.Length, y = Sepal.Width, color = Species, fill = Species)) +
   facet_wrap(~Species, scales = "free") + # plot by Species and set different x-axes for each plot (alternative is scales = "fixed")
   geom_point(alpha = 0.5, size = 3) +
   scale_color_manual(name = "", values = c("slateblue", "skyblue1", "steelblue4")) +
@@ -113,6 +207,8 @@ ggplot(aes(x = Sepal.Length, y = Sepal.Width, color = Species, fill = Species), 
         strip.text = element_text(size = 14, face = "italic"),
         legend.position = "none") # remove the legend
 ```
+
+Nice! We have made our first report ready figure! Let's try a different type next. 
 
 ## Boxplots
 
@@ -163,7 +259,7 @@ ggplot(aes(x = cut, y = price, fill = clarity), data = diamonds) + # use the fil
 
 ## Density plots
 
-An alternative to boxplots, density plots also show the distribution of numeric variables by estimating a probability density function. In a density plot the area under the curve sums to 1 with "peaks"represnting x-values that are more likely to occur. You can think of it like we are "smoothing" out the bars of a typical frequency histogram to create a continuous line. These plots are especially good for displaying data that is not normally distributed. *Note that violin plots are ugly and should never be used.*
+An alternative to boxplots, density plots also show the distribution of numeric variables by estimating a probability density function. In a density plot the area under the curve sums to 1 with "peaks"represnting x-values that are more likely to occur. You can think of it like we are "smoothing" out the bars of a typical frequency histogram to create a continuous line. These plots are especially good for displaying data that is not normally distributed. *Note that violin plots are ugly and should never be used. Sorry Evan :( *
 
 The figure below shows a frequency histogram with the probability density function plotted on top.
 
@@ -330,6 +426,13 @@ Here are two examples of the same plot exported with different height/width dime
 ![Height = 4in, Width = 8in](filepath_here.png){width="480"}
 
 ![Height = 4in, Width = 4in](filepath_here2.png){width="392"}
+
+## Resources 
+
+- [ColorBrewer Advice for Cartography](https://colorbrewer2.org/#type=diverging&scheme=RdYlBu&n=5)
+- [ggplot Quick Color Reference](https://sape.inf.usi.ch/quick-reference/ggplot2/colour)
+- [ggplot2 Elegent Graphics for Data Analysis](https://ggplot2-book.org/)
+- [Nature Article: Misleading Colour Use in Scientific Communication](https://www.nature.com/articles/s41467-020-19160-7)
 
 ## Exercises
 
